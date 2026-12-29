@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sudoku</title>
+<meta name="claude:search" content="Juego de sudoku en español con cuatro niveles: fácil, medio, difícil y experto. Se juega tocando un tablero de 9 por 9, con números pequeños de borrador, deshacer, pistas, pausa y récords de tiempo. Tablero blanco con números negros y azules; tiene modo oscuro.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef2f6">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10161e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f6,#10161e);--ink:light-dark(#17202b,#edf1f5);--soft:light-dark(#55606d,#a3afbc);
+--paper:light-dark(#fff,#18212c);--line:light-dark(#dde4eb,#2a3644);--accent:light-dark(#1d4f91,#85b7f7);--on:light-dark(#fff,#0b2545);
+--pen:light-dark(#1d5fb8,#85b7f7);--pencil:light-dark(#5b6673,#a3afbc);--bad:light-dark(#c0262d,#ff8f8f);--badbg:light-dark(#fbdddd,#4b2229);
+--sel:light-dark(#ffd978,#6b5514);--same:light-dark(#c3d9f5,#2a4a72);--rel:light-dark(#eaf0f7,#212d3a);--thin:light-dark(#bac4cf,#3b4958);--thick:light-dark(#3a4654,#8593a2);
+--h:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));--w:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,Roboto,sans-serif;-webkit-text-size-adjust:100%;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,label:focus-within{outline:3px solid var(--accent);outline-offset:-3px}
+svg{width:24px;height:24px;fill:currentColor;display:block}
+#home{max-width:480px;margin:auto;padding:28px 20px}
+h1{font-size:44px;line-height:1.05;margin:0 0 28px}h2{font-size:17px;margin:0 0 10px}
+small{display:block;font-size:14px;color:var(--soft)}
+#resume{display:flex;align-items:center;width:100%;text-align:left;background:var(--accent);color:var(--on);border-radius:16px;padding:20px;margin-bottom:28px}
+#resume span{flex:1;font-size:15px}#resume b{display:block;font-size:20px}
+#levels{background:var(--paper);border-radius:16px;overflow:hidden}
+#levels button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 20px;border-top:1px solid var(--line)}
+#levels button:first-child{border:0}#levels span{flex:1}#levels b{font-size:18px}
+#check{display:flex;align-items:center;gap:12px;padding:12px 20px;margin-top:16px;border-radius:16px;cursor:pointer}
+#check span{flex:1}#check input{appearance:none;-webkit-appearance:none;width:52px;height:32px;margin:0;border-radius:16px;background:var(--thin);position:relative;outline:0;flex:none}
+#check input::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff}
+#check input:checked{background:var(--accent)}#check input:checked::after{left:24px}
+#install{margin-top:16px;padding:16px 20px;background:var(--paper);border-radius:16px;font-size:15px}
+#loading{height:var(--h);display:grid;place-items:center}
+#game{--b:min(var(--w) - 24px,var(--h) - 236px,640px);height:var(--h);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 12px 10px}
+#bar{display:flex;align-items:center;width:max(var(--b),min(100%,420px))}
+#bar b{flex:1;font-size:18px}#time{font-size:18px;font-variant-numeric:tabular-nums}#bar button{width:44px;height:44px;display:grid;place-items:center}
+#board,#paused{width:var(--b);height:var(--b)}
+#board{display:grid;grid-template:repeat(9,minmax(0,1fr))/repeat(9,minmax(0,1fr));border:2px solid var(--thick);background:var(--paper);container-type:inline-size}
+#board button{display:grid;place-items:center;border:solid var(--thin);border-width:0 1px 1px 0;font-size:6.8cqw;line-height:1;font-weight:500;color:var(--pen);overflow:hidden}
+#board .r{border-right:2px solid var(--thick)}#board .d{border-bottom:2px solid var(--thick)}#board .x{border-right:0}#board .y{border-bottom:0}
+#board .given{color:var(--ink);font-weight:650}
+#board .rel{background:var(--rel)}#board .same{background:var(--same)}#board .bad{background:var(--badbg);color:var(--bad)}#board .sel{background:var(--sel)}
+.n{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:94%;height:94%;place-items:center;font-size:3.1cqw;color:var(--pencil)}
+.n .hit{color:var(--pen);font-weight:800}
+#paused{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--paper);border-radius:12px;font-size:22px;font-weight:600}
+.main{background:var(--accent);color:var(--on);border-radius:22px;padding:11px 24px;font-size:16px;font-weight:600}
+#pad{width:max(var(--b),min(100%,420px))}
+#tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+#tools button{display:flex;flex-direction:column;align-items:center;font-size:13px;padding:8px 0;border-radius:12px}
+#tools [aria-pressed=true]{background:var(--accent);color:var(--on)}
+#keys{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+#keys button{height:60px;border-radius:10px;background:var(--paper);color:var(--pen);font-size:27px;line-height:32px;font-weight:500}
+#keys small{font-size:13px;line-height:15px;font-weight:400}
+#keys.pencil button{color:var(--pencil);font-size:17px}#keys .done{opacity:.4}
+button:disabled{opacity:.38;cursor:default}
+dialog{border:0;border-radius:20px;padding:24px;max-width:min(340px,88vw);background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#0008}dialog h2{font-size:22px}dialog p{margin:0 0 20px;white-space:pre-line}
+dialog div{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}#no{padding:11px 16px;color:var(--accent);font-weight:600}
+@media(orientation:landscape){#game{--b:min(var(--h) - 16px,var(--w)*.55,640px);display:grid;grid-template:auto auto/var(--b) minmax(0,400px);gap:0 24px;justify-content:center;align-content:center;padding:8px 12px}
+#board,#paused{grid-area:1/1/3/2}#bar{grid-area:1/2;width:100%}#pad{grid-area:2/2;width:100%}#keys{grid-template-columns:repeat(5,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main id="home">
+  <h1>Sudoku</h1>
+  <button id="resume" hidden><span><b>Continuar</b><i id="resumeText" style="font-style:normal"></i></span><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+  <h2>Nueva partida</h2>
+  <div id="levels"></div>
+  <label id="check"><span>Avisar si me equivoco<small>Desactivado, solo se marcan los números repetidos</small></span><input type="checkbox" role="switch" id="checkBox"></label>
+  <div id="install" hidden><b>Instalar en el iPhone</b><br>En Safari, tocá Compartir y luego «Agregar a inicio». Hacelo antes de empezar: la app instalada guarda sus propias partidas.</div>
+</main>
+<div id="loading" hidden>Preparando el tablero…</div>
+<main id="game" hidden>
+  <div id="bar">
+    <button id="back" aria-label="Volver al inicio"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg></button>
+    <b id="level"></b><span id="time"></span>
+    <button id="pause" aria-label="Pausar"><svg viewBox="0 0 24 24"><path/></svg></button>
+  </div>
+  <div id="board"></div>
+  <div id="paused" hidden>En pausa<button class="main" id="unpause">Reanudar</button></div>
+  <div id="pad">
+    <div id="tools">
+      <button id="undo"><svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>Deshacer</button>
+      <button id="erase"><svg viewBox="0 0 24 24"><path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12z"/></svg>Borrar</button>
+      <button id="notes" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg>Borrador</button>
+      <button id="hint"><svg viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9zM12 2a7 7 0 0 0-4 12.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26A7 7 0 0 0 12 2z"/></svg>Pista</button>
+    </div>
+    <div id="keys"></div>
+  </div>
+</main>
+<dialog id="dlg"><h2 id="dt"></h2><p id="dp"></p><div><button id="no"></button><button id="yes" class="main"></button></div></dialog>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
